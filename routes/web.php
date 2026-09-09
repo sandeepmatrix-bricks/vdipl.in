@@ -23,6 +23,7 @@ use App\Http\Controllers\Backend\CSRController;
 use App\Http\Controllers\Backend\TermsConditionController;
 use App\Http\Controllers\Backend\EnquiryController;
 use App\Http\Controllers\Backend\JobApplicationController;
+use App\Http\Controllers\Backend\DashboardController;
 
 
 use App\Http\Controllers\Frontend\HomeController;
@@ -41,9 +42,7 @@ Route::get('/logout', [LoginController::class, 'logout'])->name('admin.logout');
 
 // Admin Routes with Middleware (authentication REQUIRED for everything below)
 Route::group(['middleware' => ['auth:web', \App\Http\Middleware\PreventBackHistoryMiddleware::class]], function () {
-    Route::get('/dashboard', function () {
-        return view('backend.dashboard');
-    })->name('admin.dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
 
     // Change password (logged-in admin only)
     Route::get('/change-password', [LoginController::class, 'change_password'])->name('admin.changepassword');
