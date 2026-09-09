@@ -35,16 +35,19 @@ use App\Http\Controllers\Frontend\CareersController;
 
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'login'])->name('admin.login');
-Route::post('/login', [LoginController::class, 'authenticate'])->name('admin.authenticate');
+// Rate-limited to curb password brute-forcing (5 attempts/min per IP).
+Route::post('/login', [LoginController::class, 'authenticate'])->name('admin.authenticate')->middleware('throttle:5,1');
 Route::get('/logout', [LoginController::class, 'logout'])->name('admin.logout');
-Route::get('/change-password', [LoginController::class, 'change_password'])->name('admin.changepassword');
-Route::post('/update-password', [LoginController::class, 'updatePassword'])->name('admin.updatepassword');
 
-// Admin Routes with Middleware
+// Admin Routes with Middleware (authentication REQUIRED for everything below)
 Route::group(['middleware' => ['auth:web', \App\Http\Middleware\PreventBackHistoryMiddleware::class]], function () {
     Route::get('/dashboard', function () {
         return view('backend.dashboard');
     })->name('admin.dashboard');
+
+    // Change password (logged-in admin only)
+    Route::get('/change-password', [LoginController::class, 'change_password'])->name('admin.changepassword');
+    Route::post('/update-password', [LoginController::class, 'updatePassword'])->name('admin.updatepassword');
 
     // ==== Form Submissions (Contact + Service enquiries)
     Route::get('manage-enquiries', [EnquiryController::class, 'index'])->name('manage-enquiries.index');
@@ -56,10 +59,9 @@ Route::group(['middleware' => ['auth:web', \App\Http\Middleware\PreventBackHisto
     Route::get('manage-job-applications/{id}', [JobApplicationController::class, 'show'])->name('manage-job-applications.show');
     Route::get('manage-job-applications/{id}/resume', [JobApplicationController::class, 'resume'])->name('manage-job-applications.resume');
     Route::delete('manage-job-applications/{id}', [JobApplicationController::class, 'destroy'])->name('manage-job-applications.destroy');
-});
 
-// ==== Manage Banner Details in Home
-Route::resource('home-banner', HomeBannerDetailsController::class);
+    // ==== Manage Banner Details in Home
+    Route::resource('home-banner', HomeBannerDetailsController::class);
 
 // ==== Manage Project Details in Home
 Route::resource('manage-projects', ProjectsController::class);
@@ -108,6 +110,8 @@ Route::resource('manage-csr', CSRController::class);
 
 // ==== Manage Terms & Condition
 Route::resource('manage-terms-condition', TermsConditionController::class);
+
+}); // end auth:web admin group
 
 
 

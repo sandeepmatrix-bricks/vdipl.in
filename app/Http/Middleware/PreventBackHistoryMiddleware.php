@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class PreventBackHistoryMiddleware
@@ -29,13 +30,10 @@ class PreventBackHistoryMiddleware
         $response->headers->set('Expires', 'Sat, 26 Jul 1997 05:00:00 GMT');
         $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'");
 
-        // set method
-        $response->headers->set('Access-Control-Allow-Origin', $request->header('Origin') ? $request->header('Origin') : '*');
-        $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS, DELETE');
-        $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With, X-HTTP-Method-Override, X-XSRF-TOKEN');
-        $response->headers->set('Access-Control-Allow-Credentials', 'true');
-        $response->headers->set('Access-Control-Expose-Headers', 'Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With, X-HTTP-Method-Override, X-XSRF-TOKEN');
-        $response->headers->set('Access-Control-Max-Age', '1728000');
+        // NOTE: This is a same-origin, server-rendered application, so it does not
+        // need CORS. The previous code reflected any Origin back AND sent
+        // Access-Control-Allow-Credentials: true, which allowed credentialed
+        // cross-origin requests from ANY website. Those headers are removed.
 
         // Set a cookie
         $response->headers->setCookie(cookie('XSRF-TOKEN', csrf_token(), 60 * 24 * 365));
@@ -46,16 +44,18 @@ class PreventBackHistoryMiddleware
         $response->headers->setCookie(cookie('XSRF-TOKEN-OLD-NEW-OLD', csrf_token(), 60 * 24 * 365));
         $response->headers->setCookie(cookie('XSRF-TOKEN-NEW-OLD-NEW', csrf_token(), 60 * 24 * 365));
 
-        // Handle session expiration manually (if required)
-        if ($request->session()->has('logged_in')) {
-            if (time() - $request->session()->get('last_activity') > 3600) { // 30 minutes
+        // Idle-timeout: log an authenticated admin out after 1 hour of inactivity.
+        // (Previously gated on a 'logged_in' session flag that was never set, so
+        // this never actually ran.)
+        if (Auth::check()) {
+            $lastActivity = $request->session()->get('last_activity');
+            if ($lastActivity && (time() - $lastActivity > 3600)) { // 1 hour
+                Auth::logout();
                 $request->session()->invalidate();
-                $request->session()->regenerate();
-                return redirect()->route('admin.login');
-            } else {
-                $request->session()->put('last_activity', time());
+                $request->session()->regenerateToken();
+                return redirect()->route('admin.login')
+                    ->with('message', 'Your session expired due to inactivity. Please log in again.');
             }
-        } else {
             $request->session()->put('last_activity', time());
         }
 

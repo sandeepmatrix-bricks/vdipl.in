@@ -218,7 +218,7 @@ class CareerIntroController extends Controller
             $industries->update($data);
 
             return redirect()->route('manage-career-intro.index')->with('message', 'Details deleted successfully!');
-        } catch (Exception $ex) {
+        } catch (\Exception $ex) {
             return redirect()->back()->with('error', 'Something Went Wrong - ' . $ex->getMessage());
         }
     }

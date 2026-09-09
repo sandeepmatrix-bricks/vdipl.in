@@ -42,7 +42,7 @@ class ProjectController extends Controller
             'cost'             => 'required|string|max:255',
             'image'            => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
             'gallery_image' => 'nullable|array',
-            'gallery_image.*' => 'max:2048',
+            'gallery_image.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
             'service_id.required'      => 'Please select a project type.',
             'service_id.exists'        => 'Selected project type does not exist.',
@@ -129,7 +129,7 @@ class ProjectController extends Controller
             'cost'             => 'required|string|max:255',
             'image'            => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'gallery_image' => 'nullable|array',
-            'gallery_image.*' => 'max:2048',
+            'gallery_image.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
             'service_id.required'      => 'Please select a project type.',
             'service_id.exists'        => 'Selected project type does not exist.',
@@ -217,7 +217,7 @@ class ProjectController extends Controller
             $industries->update($data);
 
             return redirect()->route('projects-details.index')->with('message', 'Details deleted successfully!');
-        } catch (Exception $ex) {
+        } catch (\Exception $ex) {
             return redirect()->back()->with('error', 'Something Went Wrong - ' . $ex->getMessage());
         }
     }

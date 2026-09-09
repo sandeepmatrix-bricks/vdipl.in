@@ -73,23 +73,31 @@ class LoginController extends Controller
     {
         // dd($request);
         $request->validate([
-            'email' => 'required|email|exists:users,email',
+            'email' => 'required|email',
             'password' => 'required|string|min:8|confirmed',
             'password_confirmation' => 'required|same:password',
         ], [
             'email.required' => 'Email is required',
             'email.email' => 'Please provide a valid email address',
-            'email.exists' => 'The email does not exist in our records',
             'password.required' => 'New Password is required',
             'password_confirmation.required' => 'Confirm Password is required',
             'password_confirmation.same' => 'Confirm Password must match the New Password',
         ]);
-    
-        DB::table('users')->where('email', $request->email)->update([
+
+        // A logged-in admin may only change their OWN password. This prevents
+        // resetting an arbitrary account by supplying someone else's email.
+        $user = Auth::user();
+        if (!$user || strtolower(trim($request->email)) !== strtolower($user->email)) {
+            return back()
+                ->withErrors(['email' => 'The email does not match your account.'])
+                ->withInput();
+        }
+
+        DB::table('users')->where('id', $user->id)->update([
             'password' => Hash::make($request->password),
             'updated_at' => now(),
         ]);
-        return redirect()->route('admin.login')->with("message", "Password changed successfully!");
+        return redirect()->route('admin.dashboard')->with("message", "Password changed successfully!");
     }
 
 

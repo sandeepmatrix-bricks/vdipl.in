@@ -36,7 +36,7 @@ class ProjectsController extends Controller
             'banner_image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'description' => 'required|string',
             'gallery_image' => 'nullable|array',
-            'gallery_image.*' => 'max:2048',
+            'gallery_image.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
             'location.required' => 'Please enter a location.',
             'cost.required' => 'Please enter a cost.',
@@ -105,7 +105,7 @@ class ProjectsController extends Controller
             'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048', 
             'description' => 'required|string',
              'gallery_image' => 'nullable|array',
-            'gallery_image.*' => 'max:2048',
+            'gallery_image.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
             ], [
             'location.required' => 'Please enter a location.',
             'cost.required' => 'Please enter a cost.',
@@ -164,7 +164,7 @@ class ProjectsController extends Controller
             $industries->update($data);
 
             return redirect()->route('manage-projects.index')->with('message', 'Details deleted successfully!');
-        } catch (Exception $ex) {
+        } catch (\Exception $ex) {
             return redirect()->back()->with('error', 'Something Went Wrong - ' . $ex->getMessage());
         }
     }
