@@ -38,7 +38,7 @@ class EnquiryController extends Controller
                 'deleted_by' => Auth::id(),
                 'deleted_at' => Carbon::now(),
             ]);
-            return redirect()->route('manage-enquiries.index')->with('message', 'Enquiry deleted successfully!');
+            return redirect()->back()->with('message', 'Enquiry deleted successfully!');
         } catch (\Throwable $ex) {
             return redirect()->back()->with('error', 'Something Went Wrong - ' . $ex->getMessage());
         }

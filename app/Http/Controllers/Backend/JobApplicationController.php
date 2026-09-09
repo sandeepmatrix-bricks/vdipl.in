@@ -48,7 +48,7 @@ class JobApplicationController extends Controller
                 'deleted_by' => Auth::id(),
                 'deleted_at' => Carbon::now(),
             ]);
-            return redirect()->route('manage-job-applications.index')->with('message', 'Application deleted successfully!');
+            return redirect()->back()->with('message', 'Application deleted successfully!');
         } catch (\Throwable $ex) {
             return redirect()->back()->with('error', 'Something Went Wrong - ' . $ex->getMessage());
         }

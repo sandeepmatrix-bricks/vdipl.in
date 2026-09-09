@@ -104,8 +104,10 @@
         </div>
       </div>
     </div>
+      @include('components.backend.footer')
+    </div>
+  </div>
 
-    @include('components.backend.footer')
     @include('components.backend.main-js')
 
     @if($type === 'service')

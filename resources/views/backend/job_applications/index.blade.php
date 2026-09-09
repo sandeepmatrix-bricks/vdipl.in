@@ -83,8 +83,10 @@
         </div>
       </div>
     </div>
+      @include('components.backend.footer')
+    </div>
+  </div>
 
-    @include('components.backend.footer')
     @include('components.backend.main-js')
 
     @include('components.backend.rowgroup-script', ['tableId' => 'jobGroupTable', 'groupCol' => 6, 'colspan' => 6])
