@@ -14,11 +14,16 @@ use Illuminate\Support\Facades\Http;
 
 use App\Models\CareerIntro;
 use App\Models\Job;
+use App\Models\JobApplication;
+use App\Support\SpamGuard;
+use Illuminate\Support\Facades\Storage;
 
 use Carbon\Carbon;
 
 class CareersController extends Controller
 {
+    use SpamGuard;
+
 
     public function career()
     {
@@ -63,29 +68,49 @@ class CareersController extends Controller
             'message.required' => 'Message is required.',
             'message.string'   => 'Message should be a valid string.',
         ]);
-        
-    
-        // 2. Manually validate reCAPTCHA via Google API
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => '6LejBn0rAAAAAHuTh6DNfcrc-Igtx9fEiKq4_SRd',
-            'response' => $request->input('g-recaptcha-response'),
-            'remoteip' => $request->ip(),
-        ]);
-    
-        $captchaResult = $response->json();
-    
-        if (!($captchaResult['success'] ?? false)) {
+
+        // Silently drop bot submissions (honeypot / time-trap / link-flood).
+        if ($this->isSpam($request, ['message'])) {
+            return redirect()->route('thank.you');
+        }
+
+        // reCAPTCHA server-side verification.
+        if (!$this->verifyRecaptcha($request)) {
             return back()
                 ->withErrors(['g-recaptcha-response' => 'reCAPTCHA verification failed.'])
                 ->withInput();
         }
-        
-        
+
+
         $fullName = $request->name;
         $names = explode(' ', $fullName, 2);
         $first_name = $names[0] ?? '';
         $last_name = $names[1] ?? '';
-    
+
+        $doc = $request->file('doc');
+
+        // Store the resume privately (not web-accessible); admin downloads via an authed route.
+        $resumePath = null;
+        $resumeOriginalName = null;
+        if ($doc && $doc->isValid()) {
+            $resumeOriginalName = $doc->getClientOriginalName();
+            $resumePath = $doc->store('resumes', 'local');
+        }
+
+        // Persist the application so it shows up in the admin panel.
+        JobApplication::create(array_merge([
+            'first_name'           => $first_name,
+            'last_name'            => $last_name,
+            'email'                => $request->email,
+            'phone'                => $request->phone,
+            'subject'              => $request->subject,
+            'job_role'             => $request->role,
+            'message'              => $request->message ?? '',
+            'resume_path'          => $resumePath,
+            'resume_original_name' => $resumeOriginalName,
+            'created_at'           => Carbon::now(),
+        ], $this->requestMeta($request)));
+
         $data = [
             'first_name'   => $first_name,
             'last_name'    => $last_name,
@@ -94,8 +119,6 @@ class CareersController extends Controller
             'job_role'     => $request->role,
             'user_message' => $request->message ?? '',
         ];
-    
-        $doc = $request->file('doc');
     
         Mail::send('frontend.career_mail', $data, function ($message) use ($request, $doc) {
             $message->to(['info@vdipl.in','hr@vdipl.in'])

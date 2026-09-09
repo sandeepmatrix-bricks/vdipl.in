@@ -21,6 +21,8 @@ use App\Http\Controllers\Backend\CareerIntroController;
 use App\Http\Controllers\Backend\JobController;
 use App\Http\Controllers\Backend\CSRController;
 use App\Http\Controllers\Backend\TermsConditionController;
+use App\Http\Controllers\Backend\EnquiryController;
+use App\Http\Controllers\Backend\JobApplicationController;
 
 
 use App\Http\Controllers\Frontend\HomeController;
@@ -41,8 +43,19 @@ Route::post('/update-password', [LoginController::class, 'updatePassword'])->nam
 // Admin Routes with Middleware
 Route::group(['middleware' => ['auth:web', \App\Http\Middleware\PreventBackHistoryMiddleware::class]], function () {
     Route::get('/dashboard', function () {
-        return view('backend.dashboard'); 
+        return view('backend.dashboard');
     })->name('admin.dashboard');
+
+    // ==== Form Submissions (Contact + Service enquiries)
+    Route::get('manage-enquiries', [EnquiryController::class, 'index'])->name('manage-enquiries.index');
+    Route::get('manage-enquiries/{id}', [EnquiryController::class, 'show'])->name('manage-enquiries.show');
+    Route::delete('manage-enquiries/{id}', [EnquiryController::class, 'destroy'])->name('manage-enquiries.destroy');
+
+    // ==== Job Applications
+    Route::get('manage-job-applications', [JobApplicationController::class, 'index'])->name('manage-job-applications.index');
+    Route::get('manage-job-applications/{id}', [JobApplicationController::class, 'show'])->name('manage-job-applications.show');
+    Route::get('manage-job-applications/{id}/resume', [JobApplicationController::class, 'resume'])->name('manage-job-applications.resume');
+    Route::delete('manage-job-applications/{id}', [JobApplicationController::class, 'destroy'])->name('manage-job-applications.destroy');
 });
 
 // ==== Manage Banner Details in Home
@@ -113,9 +126,10 @@ Route::group(['prefix'=> '', 'middleware'=>[\App\Http\Middleware\PreventBackHist
     // Route::get('/test-project', [HomeController::class, 'projects1'])->name('projects');
     Route::get('/contact', [HomeController::class, 'contact'])->name('contact');
     Route::get('/careers', [CareersController::class, 'career'])->name('careers');
-    Route::post('/job-apply', [CareersController::class, 'submit'])->name('job.apply');
-    Route::post('/contact-send', [HomeController::class, 'contact_send'])->name('send.contact');
-    Route::post('/service-send', [HomeController::class, 'service_send'])->name('send.service');
+    // Public form submissions are rate-limited per IP to curb spam/abuse.
+    Route::post('/job-apply', [CareersController::class, 'submit'])->name('job.apply')->middleware('throttle:6,1');
+    Route::post('/contact-send', [HomeController::class, 'contact_send'])->name('send.contact')->middleware('throttle:6,1');
+    Route::post('/service-send', [HomeController::class, 'service_send'])->name('send.service')->middleware('throttle:6,1');
     Route::get('/csr', [HomeController::class, 'csr'])->name('csr.view');
     Route::get('/terms-conditions', [HomeController::class, 'terms_conditions'])->name('terms_conditions.view');
    

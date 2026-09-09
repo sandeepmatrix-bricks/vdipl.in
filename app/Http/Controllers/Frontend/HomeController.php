@@ -27,11 +27,15 @@ use App\Models\Projects;
 use App\Models\Contact;
 use App\Models\CSR;
 use App\Models\TermsConditions;
+use App\Models\Enquiry;
+use App\Support\SpamGuard;
 
 use Carbon\Carbon;
 
 class HomeController extends Controller
 {
+    use SpamGuard;
+
 
     public function index()
     {
@@ -208,23 +212,29 @@ class HomeController extends Controller
             'g-recaptcha-response' => 'required',
         ]);
 
+        // Silently drop bot submissions (honeypot / time-trap / link-flood).
+        // Redirect as if successful so bots get no useful feedback.
+        if ($this->isSpam($request)) {
+            return redirect()->route('thank.you');
+        }
 
-        // 2. Manually validate reCAPTCHA via Google API
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => '6LejBn0rAAAAAHuTh6DNfcrc-Igtx9fEiKq4_SRd',
-            'response' => $request->input('g-recaptcha-response'),
-            'remoteip' => $request->ip(),
-        ]);
-    
-        $captchaResult = $response->json();
-    
-        if (!($captchaResult['success'] ?? false)) {
+        // reCAPTCHA server-side verification.
+        if (!$this->verifyRecaptcha($request)) {
             return back()
                 ->withErrors(['g-recaptcha-response' => 'reCAPTCHA verification failed.'])
                 ->withInput();
         }
 
-    
+        // Persist the enquiry so it shows up in the admin panel.
+        Enquiry::create(array_merge([
+            'type'         => 'contact',
+            'name'         => $request->FirstName,
+            'email'        => $request->Email,
+            'phone'        => $request->PhoneNumber,
+            'message'      => $request->user_message,
+            'created_at'   => Carbon::now(),
+        ], $this->requestMeta($request)));
+
         $data = [
             'name' => $request->FirstName,
             'email' => $request->Email,
@@ -276,25 +286,33 @@ class HomeController extends Controller
             'Email' => 'required|email',
             'PhoneNumber' => 'required|digits_between:7,15',
             'user_message' => 'required|string',
-            'service_name' => 'nullable|string|max:255', 
+            'service_name' => 'nullable|string|max:255',
             'g-recaptcha-response' => 'required',
         ]);
-        
-         // 2. Manually validate reCAPTCHA via Google API
-        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => '6LejBn0rAAAAAHuTh6DNfcrc-Igtx9fEiKq4_SRd',
-            'response' => $request->input('g-recaptcha-response'),
-            'remoteip' => $request->ip(),
-        ]);
-    
-        $captchaResult = $response->json();
-    
-        if (!($captchaResult['success'] ?? false)) {
+
+        // Silently drop bot submissions (honeypot / time-trap / link-flood).
+        if ($this->isSpam($request)) {
+            return redirect()->route('thank.you');
+        }
+
+        // reCAPTCHA server-side verification.
+        if (!$this->verifyRecaptcha($request)) {
             return back()
                 ->withErrors(['g-recaptcha-response' => 'reCAPTCHA verification failed.'])
                 ->withInput();
         }
-    
+
+        // Persist the enquiry so it shows up in the admin panel.
+        Enquiry::create(array_merge([
+            'type'         => 'service',
+            'name'         => $request->FirstName,
+            'email'        => $request->Email,
+            'phone'        => $request->PhoneNumber,
+            'service_name' => $request->service_name,
+            'message'      => $request->user_message,
+            'created_at'   => Carbon::now(),
+        ], $this->requestMeta($request)));
+
         $data = [
             'name' => $request->FirstName,
             'email' => $request->Email,

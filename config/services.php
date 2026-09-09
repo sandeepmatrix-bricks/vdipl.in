@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Google reCAPTCHA v2. Keys default to the existing site keys so nothing
+    // breaks if .env is not updated, but they SHOULD be moved to .env.
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY', '6LejBn0rAAAAAD4OjoYoJXwzPPuyojGtwa1SeB6q'),
+        'secret'   => env('RECAPTCHA_SECRET', '6LejBn0rAAAAAHuTh6DNfcrc-Igtx9fEiKq4_SRd'),
+    ],
+
 ];

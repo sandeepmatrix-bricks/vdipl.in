@@ -181,7 +181,8 @@
 
                     <form class="form-box" id="ContactApplicationForm" method="POST" action="{{ route('send.service') }}" enctype="multipart/form-data">
                         @csrf
-                        
+                        @include('components.frontend.form-guard')
+
                         <input type="hidden" name="service_name" value="{{ $service->service }}">
 
                         <div class="container-block form-wrapper">
@@ -279,6 +280,8 @@
     @include('components.frontend.main-js')
         
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-                    
+
+    @include('components.frontend.enquiry-validation')
+
 </body>
 </html>

@@ -9,6 +9,12 @@
             display: block;
             color: rgb(230, 23, 23);
             font-size: 14px;
+            width: 100%;
+            margin: -6px 0 10px;
+        }
+        /* Highlight the specific invalid field without shifting the layout */
+        .is-invalid{
+            border: 1px solid rgb(230, 23, 23) !important;
         }
     </style>
 </head>
@@ -125,6 +131,7 @@
 
             <form id="jobApplicationForm" method="POST" action="{{ route('job.apply') }}" enctype="multipart/form-data">
                 @csrf
+                @include('components.frontend.form-guard')
                 <div class="form-group ">
                     <input type="text" id="name" name="name" placeholder="Your Name*" class="form-group2" value="{{ old('name') }}">
                     @error('name')
@@ -273,17 +280,27 @@
     
             // Remove previous JS errors (keep Laravel ones untouched)
             form.querySelectorAll('.invalid-feedback.js-error').forEach(el => el.remove());
-    
+            form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
             let isValid = true;
-    
+
             function showError(field, message) {
                 const error = document.createElement('span');
                 error.className = 'invalid-feedback js-error';
-                error.role = 'alert';
+                error.setAttribute('role', 'alert');
                 error.innerHTML = `<strong>${message}</strong>`;
-    
-                // Insert after field (same as Laravel)
-                field.parentNode.insertBefore(error, field.nextSibling);
+
+                // Mark the offending field.
+                field.classList.add('is-invalid');
+
+                // Place the message BELOW the whole row (.form-group) so a
+                // two-column row is never split; fall back to after the field.
+                const row = field.closest('.form-group');
+                if (row) {
+                    row.parentNode.insertBefore(error, row.nextSibling);
+                } else {
+                    field.parentNode.insertBefore(error, field.nextSibling);
+                }
                 isValid = false;
             }
     
@@ -295,16 +312,23 @@
             const role = form.role;
             const doc = form.doc;
             const messageField = form.message;
-            const recaptcha = grecaptcha.getResponse();
+            const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+            const recaptcha = (typeof grecaptcha !== 'undefined' && grecaptcha.getResponse) ? grecaptcha.getResponse() : '';
     
             // Validations
             if (!name.value.trim()) showError(name, 'Name is required');
-    
+            else if (!/^[A-Za-z\s]+$/.test(name.value.trim()))
+                showError(name, 'Name should contain only letters and spaces');
+
             if (!email.value.trim()) showError(email, 'Email is required');
             else if (!/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/.test(email.value))
                 showError(email, 'Invalid email format');
     
-            if (!phone.value.trim()) showError(phone, 'Phone number is required');
+            const phoneVal = phone.value.trim();
+            if (!phoneVal) showError(phone, 'Phone number is required');
+            else if (!/^\d{10,15}$/.test(phoneVal))
+                showError(phone, 'Phone number must be 10 to 15 digits');
+
             if (!subject.value.trim()) showError(subject, 'Subject is required');
             if (!role.value.trim()) showError(role, 'Position is required');
     
@@ -314,8 +338,8 @@
     
             if (!messageField.value.trim()) showError(messageField, 'Message is required');
     
-            // reCAPTCHA
-            if (!recaptcha) {
+            // reCAPTCHA (skipped on localhost, where the widget cannot validate)
+            if (!isLocalhost && !recaptcha) {
                 const recaptchaDiv = form.querySelector('.g-recaptcha');
                 const error = document.createElement('span');
                 error.className = 'invalid-feedback js-error';

@@ -59,6 +59,7 @@
 
                     <form class="form-box" id="ContactApplicationForm" method="POST" action="{{ route('send.contact') }}" enctype="multipart/form-data">
                         @csrf
+                        @include('components.frontend.form-guard')
                         <div class="container-block form-wrapper">
                             <div class="responsive-container-block">
                             <div class="left4">
@@ -130,7 +131,8 @@
     @include('components.frontend.main-js')
     
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-        
-                    
+
+    @include('components.frontend.enquiry-validation')
+
 </body>
 </html>
